@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 const COLORS = {
   bg: "#fffefb",
@@ -13,6 +14,26 @@ const COLORS = {
 };
 
 export default function Home() {
+  const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [visibleSections, setVisibleSections] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setVisibleSections(new Set(sectionRefs.current.map((_, i) => i)));
+      return;
+    }
+    const observers = sectionRefs.current.map((ref, i) => {
+      if (!ref) return null;
+      const obs = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) setVisibleSections(prev => new Set([...prev, i]));
+      }, { threshold: 0.12 });
+      obs.observe(ref);
+      return obs;
+    });
+    return () => observers.forEach(obs => obs?.disconnect());
+  }, []);
+
   return (
     <div style={{ background: COLORS.bg, color: COLORS.text, fontFamily: "'Inter', sans-serif", minHeight: "100vh" }}>
       {/* NAV */}
@@ -57,7 +78,7 @@ export default function Home() {
         gap: "80px",
         alignItems: "center",
       }}>
-        <div>
+        <div className="animate-hero">
           <div style={{
             display: "inline-block",
             background: COLORS.surface,
@@ -78,7 +99,7 @@ export default function Home() {
             letterSpacing: "-1.5px",
             color: COLORS.text,
             margin: "0 0 24px",
-          }}>
+          }} className="animate-hero animate-hero-delay-1">
             The complete SMS toolkit for local businesses.
           </h1>
           <p style={{
@@ -86,10 +107,10 @@ export default function Home() {
             color: COLORS.body,
             lineHeight: 1.6,
             margin: "0 0 36px",
-          }}>
+          }} className="animate-hero animate-hero-delay-2">
             One subscription. Two tools. Never miss a call — and bring back every client who drifted.
           </p>
-          <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }} className="animate-hero animate-hero-delay-3">
             <Link href="/signup" style={{
               background: COLORS.accent,
               color: "#fff",
@@ -98,10 +119,11 @@ export default function Home() {
               fontSize: "16px",
               fontWeight: 600,
               textDecoration: "none",
+              border: "none",
               display: "inline-flex",
               alignItems: "center",
               gap: "8px",
-            }}>
+            }} className="btn-lift">
               Start Free Trial →
             </Link>
             <a href="#how-it-works" style={{
@@ -161,7 +183,7 @@ export default function Home() {
                 borderRadius: "4px",
                 fontSize: "13px",
                 fontWeight: 700,
-              }}>
+              }} className="animate-pulse-savings">
                 Save $47/mo
               </div>
             </div>
@@ -181,13 +203,13 @@ export default function Home() {
           padding: "0 40px",
           display: "grid",
           gridTemplateColumns: "1fr 1fr 1fr",
-        }}>
+        }} ref={(el) => { sectionRefs.current[0] = el; }}>
           {[
             { number: "$47", label: "saved per month" },
             { number: "2", label: "tools in 1 subscription" },
             { number: "14-day", label: "free trial" },
           ].map((stat, i) => (
-            <div key={i} style={{
+            <div key={i} className={`reveal reveal-delay-${i + 1} ${visibleSections.has(0) ? 'visible' : ''}`} style={{
               padding: "36px 40px",
               borderRight: i < 2 ? `1px solid ${COLORS.border}` : "none",
               textAlign: "center",
@@ -200,12 +222,13 @@ export default function Home() {
       </section>
 
       {/* WHAT'S INCLUDED */}
-      <section style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px" }}>
-        <div style={{ marginBottom: "56px" }}>
+      <section style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px" }}
+        ref={(el) => { sectionRefs.current[1] = el; }}>
+        <div className={`reveal ${visibleSections.has(1) ? 'visible' : ''}`} style={{ marginBottom: "56px" }}>
           <div style={{ fontSize: "13px", color: COLORS.muted, fontWeight: 500, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: "12px" }}>What's Included</div>
           <h2 style={{ fontSize: "36px", fontWeight: 700, letterSpacing: "-1px", margin: 0, lineHeight: 1.2 }}>Two tools that work together.</h2>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "32px" }}>
+        <div className={`reveal reveal-delay-1 ${visibleSections.has(1) ? 'visible' : ''}`} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "32px" }}>
           {/* MissedCallText */}
           <div style={{ border: `1px solid ${COLORS.border}`, borderRadius: "12px", padding: "40px", background: COLORS.bg }}>
             <div style={{
@@ -259,8 +282,8 @@ export default function Home() {
         borderTop: `1px solid ${COLORS.border}`,
         background: COLORS.surface,
       }}>
-        <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px" }}>
-          <div style={{ marginBottom: "56px" }}>
+        <div ref={(el) => { sectionRefs.current[2] = el; }} style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px" }}>
+          <div className={`reveal ${visibleSections.has(2) ? 'visible' : ''}`} style={{ marginBottom: "56px" }}>
             <div style={{ fontSize: "13px", color: COLORS.muted, fontWeight: 500, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: "12px" }}>How It Works</div>
             <h2 style={{ fontSize: "36px", fontWeight: 700, letterSpacing: "-1px", margin: 0, lineHeight: 1.2 }}>Up and running in 6 minutes.</h2>
           </div>
@@ -282,7 +305,7 @@ export default function Home() {
                 desc: "You focus on the work. LocalPilot handles the follow-up, the reactivation, and the missed leads."
               }
             ].map((step, i) => (
-              <div key={i} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              <div key={i} className={`reveal reveal-delay-${i + 1} ${visibleSections.has(2) ? 'visible' : ''}`} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div style={{
                   width: "40px", height: "40px",
                   borderRadius: "8px",
@@ -302,12 +325,12 @@ export default function Home() {
       </section>
 
       {/* PRICING */}
-      <section id="pricing" style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px", textAlign: "center" }}>
-        <div style={{ marginBottom: "48px" }}>
+      <section id="pricing" ref={(el) => { sectionRefs.current[3] = el; }} style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px", textAlign: "center" }}>
+        <div className={`reveal ${visibleSections.has(3) ? 'visible' : ''}`} style={{ marginBottom: "48px" }}>
           <div style={{ fontSize: "13px", color: COLORS.muted, fontWeight: 500, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: "12px" }}>Pricing</div>
           <h2 style={{ fontSize: "36px", fontWeight: 700, letterSpacing: "-1px", margin: 0, lineHeight: 1.2 }}>Simple, honest pricing.</h2>
         </div>
-        <div style={{
+        <div className={`reveal reveal-delay-1 ${visibleSections.has(3) ? 'visible' : ''}`} style={{
           maxWidth: "480px", margin: "0 auto",
           border: `2px solid ${COLORS.accent}`,
           borderRadius: "12px",
@@ -353,7 +376,7 @@ export default function Home() {
               fontWeight: 700,
               textDecoration: "none",
               marginBottom: "12px",
-            }}>
+            }} className="btn-lift">
               Start Free 14-Day Trial
             </Link>
             <div style={{ fontSize: "13px", color: COLORS.muted }}>No credit card required. Cancel anytime.</div>
@@ -366,8 +389,8 @@ export default function Home() {
         borderTop: `1px solid ${COLORS.border}`,
         background: COLORS.surface,
       }}>
-        <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "80px", alignItems: "start" }}>
-          <div>
+        <div ref={(el) => { sectionRefs.current[4] = el; }} style={{ maxWidth: "1100px", margin: "0 auto", padding: "80px 40px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "80px", alignItems: "start" }}>
+          <div className={`reveal ${visibleSections.has(4) ? 'visible' : ''}`}>
             <div style={{ fontSize: "13px", color: COLORS.muted, fontWeight: 500, letterSpacing: "0.5px", textTransform: "uppercase", marginBottom: "32px" }}>Common Questions</div>
             <div style={{ marginBottom: "36px" }}>
               <h3 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 12px" }}>Do I need both tools?</h3>
@@ -384,7 +407,7 @@ export default function Home() {
           </div>
 
           {/* Pull Quote */}
-          <div style={{
+          <div className={`reveal reveal-delay-1 ${visibleSections.has(4) ? 'visible' : ''}`} style={{
             border: `1px solid ${COLORS.border}`,
             borderRadius: "12px",
             padding: "40px",
@@ -413,8 +436,8 @@ export default function Home() {
       </section>
 
       {/* CTA SECTION */}
-      <section style={{ background: COLORS.accent, padding: "80px 40px", textAlign: "center" }}>
-        <h2 style={{ fontSize: "40px", fontWeight: 800, color: "#fff", letterSpacing: "-1px", margin: "0 0 16px", lineHeight: 1.2 }}>
+      <section ref={(el) => { sectionRefs.current[5] = el; }} style={{ background: COLORS.accent, padding: "80px 40px", textAlign: "center" }}>
+        <h2 className={`reveal ${visibleSections.has(5) ? 'visible' : ''}`} style={{ fontSize: "40px", fontWeight: 800, color: "#fff", letterSpacing: "-1px", margin: "0 0 16px", lineHeight: 1.2 }}>
           Ready to stop losing leads and bring back your best clients?
         </h2>
         <p style={{ fontSize: "19px", color: "rgba(255,255,255,0.85)", margin: "0 0 36px" }}>
@@ -430,7 +453,7 @@ export default function Home() {
           fontWeight: 700,
           textDecoration: "none",
           border: "2px solid rgba(255,255,255,0.8)",
-        }}>
+        }} className="btn-lift">
           Start Free Trial →
         </Link>
       </section>
